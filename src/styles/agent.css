@@ -5,6 +5,66 @@
   width: 340px;
   min-width: 0;
 }
+.agent-materials {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.material-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: min(100%, 260px);
+  min-width: 0;
+  border-radius: 8px;
+  background: var(--soft);
+}
+.material-chip button {
+  min-height: 28px;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+.material-chip button:hover {
+  background: var(--line);
+}
+[data-material-preview] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+[data-material-remove] {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+[data-material-remove] svg {
+  width: 12px;
+  height: 12px;
+}
+#materialTitle {
+  overflow-wrap: anywhere;
+}
+.material-preview p {
+  margin-block: 4px 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.material-preview pre {
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+@media (max-width: 600px) {
+  .composer.agent-mode .composer-modes {
+    flex-basis: calc(100% - 88px);
+  }
+}
 .mode-control {
   --mode-label-width: 54px;
   display: flex;

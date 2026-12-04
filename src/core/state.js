@@ -22,6 +22,8 @@ const state = {
   },
   draft: {},
   refs: [],
+  materials: [],
+  materialsLoading: false,
   filter: 'all',
   projectFilter: 'all',
   search: '',

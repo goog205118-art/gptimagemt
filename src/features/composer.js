@@ -18,8 +18,14 @@ import { money, priceFor } from '../services/pricing.js';
 import { pump } from './jobs.js';
 import { getAgentConnection } from '../services/agent.js';
 import { imageSizeError } from '../../shared/image-sizes.js';
+import { renderMaterials } from './materials.js';
+import { normalizeMaterials } from '../../shared/agent-materials.js';
+import { uid } from '../core/utils.js';
 function syncComposerModes() {
   const agent = state.agentMode;
+  $('addMaterial').hidden = !agent;
+  $('addMaterial').disabled = !state.ready || state.materialsLoading;
+  $('agentMaterials').hidden = !agent || (!state.materials.length && !state.materialsLoading);
   $('agentModeBtn').setAttribute('aria-pressed', String(agent));
   $('manualModeBtn').setAttribute('aria-pressed', String(!agent));
   $('agentModeBtn').title = agent ? 'Agent 模式（已选）' : '切换 Agent 模式';
@@ -85,6 +91,7 @@ function readDraft() {
   return {
     prompt: $('prompt').value,
     refs: copyRefs(state.refs),
+    materials: state.materials.map((item) => ({ ...item })),
     settings: settingsSnapshot(),
     constraints: $('constraints').value,
     exactText: $('exactText').value,
@@ -127,6 +134,13 @@ async function flushDraft() {
   return persist();
 }
 function restoreDraft(d) {
+  runtime.draftRevision++;
+  try {
+    state.materials = normalizeMaterials(d.materials).map((item) => ({ ...item, id: uid() }));
+  } catch {
+    state.materials = [];
+  }
+  renderMaterials();
   state.refs = copyRefs(d.refs);
   state.parentId = d.parentId || null;
   state.editQueuedId = d.editQueuedId || null;
@@ -168,7 +182,7 @@ function updateSend() {
   if (state.agentMode) $('sendLabel').textContent = 'Agent 规划需求';
   $('genBtn').setAttribute('aria-label', $('sendLabel').textContent);
   $('genBtn').title = $('sendLabel').textContent + '（Ctrl / ⌘ + Enter）';
-  $('genBtn').disabled = !state.ready || state.adding > 0 || state.submitting ||
+  $('genBtn').disabled = !state.ready || state.adding > 0 || state.submitting || (state.agentMode && state.materialsLoading) ||
     !!imageSizeError($('size').value, $('model').value);
   const price = priceFor(settingsSnapshot());
   $('estimate').textContent =
@@ -216,13 +230,12 @@ function collapseAdvanced() {
 }
 function emptyDraftContent() {
   return {
-    parentId: null, editQueuedId: null, mask: null, refs: [],
+    parentId: null, editQueuedId: null, mask: null, refs: [], materials: [],
     prompt: '', constraints: '', exactText: '', variantAxis: '',
     variantPromptMode: 'delta', variants: '', n: 1,
   };
 }
 async function resetDraftContent() {
-  runtime.draftRevision++;
   // The text fallback also protects against restoring an older IndexedDB draft after a failed write.
   runtime.draftResetAt = Math.max(Date.now(), (state.draft.updatedAt || 0) + 1);
   restoreDraft({ ...emptyDraftContent(), projectId: $('draftProject').value });
@@ -257,6 +270,9 @@ async function continueTask(t) {
   const revision = runtime.draftRevision;
   const blob = await outputBlob(t);
   if (revision !== runtime.draftRevision) return false;
+  runtime.draftRevision++;
+  state.materials = [];
+  renderMaterials();
   state.parentId = t.id;
   state.editQueuedId = null;
   state.mask = null;
@@ -289,6 +305,9 @@ async function continueTask(t) {
   return true;
 }
 function importTask(t, queueEdit = false) {
+  runtime.draftRevision++;
+  state.materials = [];
+  renderMaterials();
   state.parentId = t.parentId || null;
   state.editQueuedId = queueEdit ? t.id : null;
   state.mask = t.mask
@@ -322,9 +341,10 @@ function updateComposerPeek() {
   if (!$('composerPeek')) return;
   const text = $('prompt').value.trim();
   $('collapsedPrompt').textContent = text || '写下想法，或拖入参考图…';
-  $('collapsedRefs').textContent = state.refs.length
-    ? `${state.refs.length} 张参考${state.mask ? ' · 已选区' : ''}`
-    : '';
+  $('collapsedRefs').textContent = [
+    state.refs.length ? `${state.refs.length} 张参考${state.mask ? ' · 已选区' : ''}` : '',
+    state.agentMode && state.materials.length ? `${state.materials.length} 份资料` : '',
+  ].filter(Boolean).join(' · ');
 }
 function expandComposer(focus = false) {
   clearTimeout(composerBlurTimer);

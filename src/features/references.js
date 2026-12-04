@@ -7,6 +7,8 @@ import { MAX_REFS, ROLE_NAMES } from '../core/config.js';
 import { ownImageBytes, decodeImageBlob } from '../core/image-input.js';
 import { expandComposer, renderEditContext, scheduleDraft, updateSend } from './composer.js';
 import { runtime } from '../core/runtime.js';
+import { addMaterials } from './materials.js';
+import { isMaterial } from '../services/material-reader.js';
 import { guard, notify, setStatus } from '../ui/dialogs.js';
 function renderRefs() {
   const previous = new Set(
@@ -117,6 +119,13 @@ async function useAsReference(t) {
     }),
   ]);
 }
+async function addAttachedFiles(files, deferFailure = false) {
+  if (!state.agentMode) return addFiles(files, deferFailure);
+  const documents = files.filter(isMaterial);
+  if (!documents.length) return addFiles(files, deferFailure);
+  const images = files.filter((file) => !isMaterial(file));
+  await Promise.all([addMaterials(documents), images.length ? addFiles(images, deferFailure) : null]);
+}
 function mountFeaturesReferences() {
   $('fileInput').onchange = guard(async (e) => {
     await addFiles(e.target.files);
@@ -165,13 +174,15 @@ function mountFeaturesReferences() {
       .filter(Boolean);
     if (files.length) {
       e.preventDefault();
-      addFiles(files);
+      void addAttachedFiles(files);
     }
   });
   addEventListener('dragenter', (e) => {
     if (document.querySelector('dialog[open]') || !hasDrag(e)) return;
     e.preventDefault();
     runtime.dragDepth++;
+    $('dropLabel').textContent = state.agentMode ? '松手，添加参考图或 Agent 资料' : '松手，导入图片或连接配置';
+    $('dropFormats').textContent = state.agentMode ? '图片、HTML、PDF、Office 和文本文件' : 'PNG、JPG、WebP · 连接配置 JSON';
     $('dropOverlay').hidden = false;
   });
   addEventListener('dragover', (e) => {
@@ -221,7 +232,7 @@ function mountFeaturesReferences() {
         if (task || ref) return;
       }
       if (e.dataTransfer.files.length) {
-        const result = await addFiles(e.dataTransfer.files, !!uri);
+        const result = await addAttachedFiles(Array.from(e.dataTransfer.files), !!uri);
         if (!uri || result?.count || result?.full || !result) return;
       }
       if (uri) {

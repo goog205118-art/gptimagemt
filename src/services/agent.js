@@ -1,4 +1,5 @@
 import { state } from '../core/state.js';
+import { MAX_AGENT_BODY_BYTES } from '../../shared/agent-materials.js';
 import { storageGet } from '../core/storage.js';
 import { AGENT_MODEL } from '../../shared/agent-protocol.js';
 import { ownImageBytes, decodeImageBlob } from '../core/image-input.js';
@@ -41,10 +42,13 @@ export function agentCredentials(config = getAgentConnection()) {
 }
 export async function agentQuery(action, fields = {}, signal, config) {
   const { key, origin, model, strict } = agentCredentials(config);
+  const body = JSON.stringify({ action, origin, model, strict, ...fields });
+  if (new Blob([body]).size > MAX_AGENT_BODY_BYTES)
+    throw new Error('参考图和资料总量过大，请减少素材后再提交。');
   const response = await fetch('/api/agent', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-    body: JSON.stringify({ action, origin, model, strict, ...fields }),
+    body,
     signal: signal || AbortSignal.timeout(115000),
   });
   let data;

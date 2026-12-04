@@ -302,7 +302,7 @@ async function planRun(run) {
     if (state.base !== imageBase || state.key !== imageKey)
       throw new Error('生图连接已变化，请重新规划。');
     run.plannerModel = credentials.model;
-    const data = await agentQuery('plan', { context: run.context, previews }, controller.signal, {
+    const data = await agentQuery('plan', { context: run.context, previews, materials: run.snapshot.materials }, controller.signal, {
       ...credentials,
       useImageKey: false,
       apiKey: credentials.key,
@@ -350,12 +350,12 @@ async function planRun(run) {
   }
 }
 export async function startAgentPlan() {
-  if (!state.ready || state.adding) return;
+  if (!state.ready || state.adding || state.materialsLoading) return;
   if (state.editQueuedId) throw new Error('请先完成排队任务编辑，再使用 Agent。');
   const request = $('prompt').value.trim();
-  if (!request && !state.refs.length) {
+  if (!request && !state.refs.length && !state.materials.length) {
     focusComposer();
-    throw new Error('请描述需求，或添加参考图。');
+    throw new Error('请描述需求，或添加参考图与资料。');
   }
   if (state.agentRuns.filter((r) => r.status === 'planning').length >= 2)
     throw new Error('已有两个方案正在规划，请稍候。');
@@ -370,6 +370,7 @@ export async function startAgentPlan() {
     variants: snapshot.variants,
     refs: snapshot.refs.map(({ id, role, note }) => ({ id, role, note })),
     mask: snapshot.mask,
+    materials: snapshot.materials.map((item) => item.id),
   });
   if (
     state.agentRuns.some(
@@ -390,7 +391,8 @@ export async function startAgentPlan() {
     id: uid(),
     schemaVersion: SESSION_VERSION,
     requirements,
-    request: request || '请先询问我希望如何处理这些参考图。',
+    request: request || '请先询问我希望如何使用这些参考素材。',
+    requireManualReview: !request,
     snapshot,
     inputSignature,
     status: 'planning',
@@ -557,7 +559,7 @@ async function compileVariantPrompts(run, plan) {
   try {
     if (!(await persist())) throw new Error('编写状态未能保存，请检查浏览器存储后重试。');
     const previews = await referencePreviews(run.snapshot.refs, controller.signal);
-    const data = await agentQuery('variants', { context, previews }, controller.signal, {
+    const data = await agentQuery('variants', { context, previews, materials: run.snapshot.materials }, controller.signal, {
       ...credentials, useImageKey: false, apiKey: credentials.key,
     });
     controller.signal.throwIfAborted();

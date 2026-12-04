@@ -217,6 +217,7 @@
                   </div>
                 </div>
                 <div class="refs" id="refs" hidden aria-label="当前参考图"></div>
+                <div id="agentMaterials" class="agent-materials" aria-label="本轮 Agent 资料" hidden></div>
                 <textarea
                   id="prompt"
                   placeholder="描述你想看到的画面，也可以直接拖入或粘贴参考图…"
@@ -244,6 +245,9 @@
                 aria-label="添加参考图"
               >
                 <svg aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+              <button class="icon-btn attachment" id="addMaterial" type="button" aria-label="添加 Agent 资料" title="添加 Agent 资料（也可拖入文件）" hidden>
+                <svg aria-hidden="true"><use href="#i-paperclip" /></svg>
               </button>
               <div class="composer-modes" role="group" aria-label="创作模式">
                 <div class="mode-control agent-control" id="agentControl">
@@ -683,6 +687,21 @@
         </footer>
       </section>
     </div>
+    <dialog id="materialDialog" class="preset-dialog" aria-labelledby="materialTitle">
+      <div class="agent-history-shell">
+        <div class="dialog-title">
+          <h2 id="materialTitle"></h2>
+          <button class="icon-btn" type="button" data-close="materialDialog" aria-label="关闭资料预览">
+            <svg aria-hidden="true"><use href="#i-close" /></svg>
+          </button>
+        </div>
+        <div class="preset-dialog-body material-preview">
+          <p id="materialScope"></p>
+          <pre id="materialText"></pre>
+        </div>
+      </div>
+    </dialog>
+    <input type="file" id="materialInput" multiple hidden />
     <input
       type="file"
       id="fileInput"
@@ -696,8 +715,8 @@
       hidden
     />
     <div class="drop-overlay" id="dropOverlay" hidden>
-      <svg aria-hidden="true"><use href="#i-image" /></svg><span>松手，导入图片或连接配置</span
-      ><small>PNG、JPG、WebP · 连接配置 JSON</small>
+      <svg aria-hidden="true"><use href="#i-image" /></svg><span id="dropLabel">松手，导入图片或连接配置</span
+      ><small id="dropFormats">PNG、JPG、WebP · 连接配置 JSON</small>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

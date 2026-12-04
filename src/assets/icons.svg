@@ -7,6 +7,9 @@
     <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4V3Z" /></symbol>
     <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6" /></symbol>
     <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6" /></symbol>
+    <symbol id="i-paperclip" viewBox="0 0 24 24">
+      <path d="m20 11-8.4 8.4a4.2 4.2 0 0 1-6-6l9.5-9.5a2.8 2.8 0 0 1 4 4l-9.5 9.5a1.4 1.4 0 0 1-2-2l8.5-8.5" />
+    </symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
     <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
     <symbol id="i-library" viewBox="0 0 24 24">

@@ -1,10 +1,11 @@
 import { readRequest, providerJSON, sendJSON, failure, RequestError } from '../server/openlux.js';
 import { buildPlannerBody, buildVariantPromptBody, extractPlanOutput, normalizePlan } from '../shared/agent-protocol.js';
+import { MAX_AGENT_BODY_BYTES } from '../shared/agent-materials.js';
 import { normalizeCompiledVariants } from '../shared/agent-variants.js';
 
 export default async function agent(request, response) {
   try {
-    const { token, origin, body } = await readRequest(request, 3 * 1024 * 1024);
+    const { token, origin, body } = await readRequest(request, MAX_AGENT_BODY_BYTES);
     if (body.action === 'models') {
       const data = await providerJSON(origin, '/v1/models', { Authorization: 'Bearer ' + token });
       sendJSON(response, 200, {
